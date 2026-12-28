@@ -1983,7 +1983,7 @@ async function cargarVista(id, letra) {
     '<h3>Cliente</h3><dl class="kv">' + fila('Nombre', esc(d.cliente_nombre)) + fila(d.doc_tipo === 80 ? 'CUIT' : 'DNI', esc(d.doc_nro)) +
       fila('Condición IVA', esc(d.condicion_iva)) + fila('Domicilio', esc(d.domicilio)) + '</dl>' +
     '<h3>Detalle</h3><dl class="kv">' + fila('Venta', '#' + d.venta_id + ' · ' + fmtFecha(d.venta_fecha)) +
-      fila('Producto', d.detalle ? d.detalle.map(i => esc((i.cantidad > 1 ? i.cantidad + ' × ' : '') + i.descripcion)).join('<br>') : '') + fila('Fecha factura', fmtFecha(d.fecha)) + '</dl>' +
+      fila('Producto', d.detalle ? d.detalle.map(i => esc((i.cantidad > 1 || d.detalle.length > 1 ? i.cantidad + ' × ' : '') + i.descripcion) + (d.detalle.length > 1 ? ' a ' + fmtImporte(i.precio) : '')).join('<br>') : '') + fila('Fecha factura', fmtFecha(d.fecha)) + '</dl>' +
     (d.neto ? totalesHtml(d) : '') +
     (ok ? '<form id="fEmitir" novalidate>' + mailHtml(d.mail, 'Mandársela por mail al emitir') +
       '<label class="check"><input type="checkbox" name="revise"> Revisé los datos y son correctos</label><div class="alert bad" data-err hidden></div>' +
