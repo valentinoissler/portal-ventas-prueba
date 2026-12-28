@@ -7,7 +7,7 @@
 window.PORTAL_CONFIG = {
   PRUEBA: true,
   SUPABASE_URL: "https://lrgvcsnzyubdfwcyrxne.supabase.co",
-  SUPABASE_KEY: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_pgMgi-xUI6PyN-U2htj2Tw_b_dnIx_Z",
+  SUPABASE_KEY: "sb_publishable_pgMgi-xUI6PyN-U2htj2Tw_b_dnIx_Z",
 
   LUGARES_RETIRO: [
     "Daihatsu – Sarmiento 1230 PB, CABA",
