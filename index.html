@@ -421,7 +421,7 @@ function msgError(e) {
     [/venta_facturada_archivo/, 'Esta venta ya tiene una factura electrónica: no hace falta subir otra a mano.'],
     [/venta_con_comprobante_borrar/, 'Esta venta tiene comprobantes emitidos y no se puede borrar. Si no va, hacé la nota de crédito y marcala como Anulada.'],
     [/ventas_letra_valida/, 'La letra de la factura no corresponde a la condición del cliente.'],
-    [/'(factura_letra|mp_operacion|iva_alicuota)' column|relation .*comprobantes.* does not exist|find the table .*comprobantes/i, 'Falta actualizar la base del portal (el SQL de facturación). Avisale al administrador.'],
+    [/'(factura_letra|factura_garantia|mp_operacion|iva_alicuota)' column|relation .*comprobantes.* does not exist|find the table .*comprobantes/i, 'Falta actualizar la base del portal (el SQL de facturación). Avisale al administrador.'],
     [/factura_completa/, 'Faltan datos de la factura: condición frente al IVA, nombre o razón social y CUIT/DNI.'],
     [/monto_cobrado_check/, 'El total cobrado tiene que ser mayor a cero.'],
     [/foreign key constraint .*producto/i, 'Ese producto no está en la lista. Recargá la página y elegilo de nuevo.'],
@@ -800,7 +800,7 @@ function formVentaHtml(v) {
       '<label class="field"><span>Nombre o razón social *</span><input name="factura_razon_social" maxlength="150"></label>' +
       '<label class="field"><span data-doc-tit>DNI o CUIT *</span><input name="factura_cuit_dni" inputmode="numeric" maxlength="20"><small data-doc-ayuda></small></label>' +
       '<label class="field"><span>Mail para mandarle la factura</span><input name="factura_email" type="email" inputmode="email" autocapitalize="off" maxlength="150"></label>' +
-      '<label class="field"><span>Domicilio fiscal</span><input name="factura_domicilio" maxlength="200"></label>' +
+      '<label class="field"><span>Domicilio del cliente</span><input name="factura_domicilio" maxlength="200"><small>En la A, el fiscal. En la B, si lo dejás vacío y hay envío, va la dirección del envío.</small></label>' + '<label class="check"><input type="checkbox" name="con_garantia"> Poner la garantía de 2 años en la factura</label>' + '<div class="sub" data-show="con_garantia"><div class="seg" role="radiogroup" aria-label="Garantía"><label><input type="radio" name="garantia_tipo" value="incluida" checked><span>Sin cargo</span></label><label><input type="radio" name="garantia_tipo" value="importe"><span>Con importe</span></label></div><p class="hint" data-show="garantia_incluida">Sale como incluida, junto al producto. El total no cambia.</p><label class="field" data-show="garantia_importe"><span>¿Cuánto del total es la garantía? *</span><div class="money"><input name="factura_garantia" inputmode="decimal" data-money autocomplete="off"></div><small>Se descuenta del producto y sale en un renglón aparte. El total no cambia.</small></label></div>' +
       '<label class="field"><span>Aclaraciones de la factura</span><textarea name="factura_notas" maxlength="1000"></textarea></label>' +
     '</div>' +
   '</section>' +
@@ -820,7 +820,7 @@ function ventaADatos(v) {
   ['fecha', 'cliente_nombre', 'cliente_telefono', 'producto', 'descuento_motivo', 'cobro1_cuenta', 'cobro2_cuenta',
     'retiro_fecha', 'notas', 'closer_id'].concat(ENVIO_CAMPOS, FACTURA_CAMPOS)
     .forEach(k => { d[k] = v[k] == null ? '' : String(v[k]); });
-  ['monto_cobrado', 'descuento_monto', 'cobro1_recibido', 'cobro2_recibido'].forEach(k => { d[k] = fmtNum(v[k]); });
+  ['monto_cobrado', 'descuento_monto', 'cobro1_recibido', 'cobro2_recibido', 'factura_garantia'].forEach(k => { d[k] = fmtNum(v[k]); }); d.con_garantia = v.factura_garantia != null; d.garantia_tipo = Number(v.factura_garantia) > 0 ? 'importe' : 'incluida'; if (d.garantia_tipo === 'incluida') d.factura_garantia = '';
   d.cantidad = String(v.cantidad || 1);
   // ventas de antes: el envío era siempre por Andreani
   d.quien_entrega = quienDe(v) || (v.entrega_tipo === 'envio' ? 'Andreani' : '');
@@ -909,7 +909,7 @@ function actualizarForm(f) {
   show('[data-entrega="retiro"]', tipo === 'retiro');
   show('[data-entrega="envio"]', tipo === 'envio');
   show('[data-show="retiro_otro"]', E.retiro_sel.value === 'Otro');
-  show('[data-show="factura_solicitada"]', E.factura_solicitada.checked);
+  show('[data-show="factura_solicitada"]', E.factura_solicitada.checked); show('[data-show="con_garantia"]', E.con_garantia.checked); show('[data-show="garantia_incluida"]', E.garantia_tipo.value === 'incluida'); show('[data-show="garantia_importe"]', E.garantia_tipo.value === 'importe');
   condicionesPorLetra(f);
   const esA = E.factura_letra.value === 'A';
   show('[data-show="letra_a"]', esA); show('[data-show="letra_b"]', !esA);
@@ -1038,7 +1038,7 @@ function leerVenta(f) {
 
   p.factura_solicitada = E.factura_solicitada.checked;
   if (p.factura_solicitada) {
-    FACTURA_CAMPOS.forEach(k => { p[k] = val(k) || null; });
+    FACTURA_CAMPOS.forEach(k => { p[k] = val(k) || null; }); p.factura_garantia = !E.con_garantia.checked ? null : E.garantia_tipo.value === 'incluida' ? 0 : parseMonto(val('factura_garantia')); if (p.factura_garantia !== 0 && E.con_garantia.checked && !(p.factura_garantia > 0 && p.factura_garantia < p.monto_cobrado)) err('factura_garantia', 'Poné cuánto del total es la garantía. Tiene que ser menos que el total.');
     if (!p.factura_condicion_iva) err('factura_condicion_iva', 'Elegí la condición frente al IVA.');
     if (!p.factura_razon_social) err('factura_razon_social', 'Poné el nombre o la razón social para la factura.');
     if (!CONDICIONES[p.factura_letra] || (p.factura_condicion_iva && !CONDICIONES[p.factura_letra].includes(p.factura_condicion_iva))) {
@@ -1051,7 +1051,7 @@ function leerVenta(f) {
       else if (doc.length === 11 && doc[0] === '3') err('factura_cuit_dni', 'Ese CUIT es de una empresa: si pidió Factura A, elegila arriba.');
     } else if (!cuitValido(doc)) err('factura_cuit_dni', 'El CUIT no es válido: revisá los 11 números.');
     if (p.factura_email && !/^\S+@\S+\.\S+$/.test(p.factura_email)) err('factura_email', 'El mail de la factura no parece válido.');
-  } else { FACTURA_CAMPOS.forEach(k => { p[k] = null; }); }
+  } else { FACTURA_CAMPOS.forEach(k => { p[k] = null; }); p.factura_garantia = null; }
 
   p.notas = val('notas') || null;
   return { p, errs };
@@ -1426,7 +1426,7 @@ function detalleHtml(v, cbtes) {
   else {
     h += '<dl class="kv">' + fila('Estado', v.factura_estado === 'emitida' ? 'Emitida ' + esc(fmtFechaHora(v.factura_emitida_en)) : 'Pendiente') +
       fila('Tipo', letraDe(v) ? 'Factura ' + letraDe(v) : '') + fila('Condición IVA', esc(v.factura_condicion_iva)) + fila('Nombre / razón social', esc(v.factura_razon_social)) +
-      fila('CUIT / DNI', esc(v.factura_cuit_dni)) + fila('Mail', esc(v.factura_email)) + fila('Domicilio', esc(v.factura_domicilio)) +
+      fila('CUIT / DNI', esc(v.factura_cuit_dni)) + fila('Mail', esc(v.factura_email)) + fila('Domicilio', esc(v.factura_domicilio)) + fila('Garantía de 2 años', v.factura_garantia == null ? '' : Number(v.factura_garantia) > 0 ? fmtARS(v.factura_garantia) + ' del total' : 'Incluida, sin cargo') +
       fila('Aclaraciones', esc(v.factura_notas)) + '</dl>';
     const bf = [], activa = cbtes.find(facturaActiva);
     h += cbtes.map(c => htmlComprobante(c, v)).join('');
